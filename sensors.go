@@ -21,7 +21,7 @@ var sensorEndpoints = []struct {
 	path    string
 	metrics []metric
 }{
-	{"titles", []metric{{"library_titles", "Library titles", "bookshelf"}, {"movies", "Movies", "movie"}, {"shows", "TV shows", "television"}}},
+	{"titles", []metric{{"library_titles", "Library titles", "bookshelf"}, {"movies", "Movies", "movie"}, {"shows", "TV shows", "television"}, {"albums", "Albums", "album"}, {"missing_albums", "Missing albums", "album"}}},
 	{"downloads/view?limit=100", []metric{{"recent_downloads", "Recent downloads", "history"}, {"downloading", "Downloading", "download"}}},
 	{"health/checks", []metric{{"health_issues", "Health issues", "heart-pulse"}}},
 	{"needs-decision", []metric{{"needs_decision", "Needs a decision", "help-circle-outline"}}},
@@ -120,7 +120,7 @@ func snapshotCounts(path string, body map[string]json.RawMessage) ([]int, error)
 	return nil, fmt.Errorf("unknown sensor endpoint")
 }
 
-func fetchSnapshot(ctx context.Context, client *http.Client, target, token, path string) ([]int, error) {
+func fetchSnapshotBody(ctx context.Context, client *http.Client, target, token, path string) (map[string]json.RawMessage, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target+"/api/v1/"+path, nil)
 	if err != nil {
 		return nil, fmt.Errorf("invalid HolyArrs API address")
@@ -138,7 +138,71 @@ func fetchSnapshot(ctx context.Context, client *http.Client, target, token, path
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&body); err != nil {
 		return nil, fmt.Errorf("invalid JSON response")
 	}
-	return snapshotCounts(path, body)
+	return body, nil
+}
+
+func fetchSnapshot(ctx context.Context, client *http.Client, target, token, path string) ([]int, error) {
+	body, err := fetchSnapshotBody(ctx, client, target, token, path)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := snapshotCounts(path, body)
+	if err != nil || path != "titles" {
+		return counts, err
+	}
+
+	albums, missing, err := countAlbums(ctx, client, target, token, body["titles"])
+	if err != nil {
+		fmt.Printf("HolyArrs sensor snapshot albums: %v\n", err)
+		albums, missing = -1, -1
+	}
+	return append(counts, albums, missing), nil
+}
+
+func countAlbums(ctx context.Context, client *http.Client, target, token string, data json.RawMessage) (int, int, error) {
+	var titles []struct {
+		Kind string          `json:"kind"`
+		ID   json.RawMessage `json:"id"`
+	}
+	if err := json.Unmarshal(data, &titles); err != nil || titles == nil {
+		return 0, 0, fmt.Errorf("invalid title list")
+	}
+	total, missing := 0, 0
+	for _, title := range titles {
+		if title.Kind != "artist" {
+			continue
+		}
+		var id int64
+		if err := json.Unmarshal(title.ID, &id); err != nil || id <= 0 {
+			return 0, 0, fmt.Errorf("invalid artist title ID")
+		}
+		path := fmt.Sprintf("titles/%d/albums", id)
+		body, err := fetchSnapshotBody(ctx, client, target, token, path)
+		if err != nil {
+			return 0, 0, fmt.Errorf("%s: %w", path, err)
+		}
+		var albums []struct {
+			Type     string `json:"type"`
+			Included bool   `json:"included"`
+			Missing  *int   `json:"missing"`
+		}
+		if err := json.Unmarshal(body["albums"], &albums); err != nil || albums == nil {
+			return 0, 0, fmt.Errorf("%s: invalid album list", path)
+		}
+		for _, album := range albums {
+			if album.Type != "album" || !album.Included {
+				continue
+			}
+			if album.Missing == nil || *album.Missing < 0 {
+				return 0, 0, fmt.Errorf("%s: invalid missing track count", path)
+			}
+			total++
+			if *album.Missing > 0 {
+				missing++
+			}
+		}
+	}
+	return total, missing, nil
 }
 
 func publishMetric(ctx context.Context, client *http.Client, target, token string, sensor metric, count int) error {
@@ -184,8 +248,9 @@ func snapshots(ctx context.Context, client *http.Client, haURL, haToken string, 
 	defer transport.CloseIdleConnections()
 	local := &http.Client{Transport: transport, Timeout: 8 * time.Second, CheckRedirect: client.CheckRedirect}
 	for ctx.Err() == nil {
-		published := 0
+		published, expected := 0, 0
 		for _, group := range sensorEndpoints {
+			expected += len(group.metrics)
 			counts, err := fetchSnapshot(ctx, local, target, token, group.path)
 			if err != nil {
 				fmt.Printf("HolyArrs sensor snapshot %s: %v\n", group.path, err)
@@ -205,7 +270,7 @@ func snapshots(ctx context.Context, client *http.Client, haURL, haToken string, 
 				}
 			}
 		}
-		fmt.Printf("Home Assistant sensor snapshot published %d of 12 states.\n", published)
+		fmt.Printf("Home Assistant sensor snapshot published %d of %d states.\n", published, expected)
 		select {
 		case <-ctx.Done():
 			return

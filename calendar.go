@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,6 +19,8 @@ import (
 )
 
 const calendarMarker = "HolyArrs Event Relay: "
+
+var errUnknownCalendarKind = errors.New("unknown calendar entry kind")
 
 var calendarID = regexp.MustCompile(`^calendar\.[a-z0-9_]+$`)
 
@@ -64,17 +67,17 @@ func (value calendarTime) normalized() string {
 }
 
 func makeCalendarEvent(r release) (string, calendarEvent, error) {
-	name := strings.TrimSpace(r.Name)
-	if name == "" {
-		return "", calendarEvent{}, fmt.Errorf("calendar entry has no name")
-	}
 	labels := map[string]string{
 		"episode": "TV episode", "cinema": "Cinema release", "digital": "Digital release",
 		"physical": "Disc release", "album": "Album release",
 	}
 	label, ok := labels[r.Kind]
 	if !ok {
-		return "", calendarEvent{}, fmt.Errorf("unknown calendar entry kind")
+		return "", calendarEvent{}, errUnknownCalendarKind
+	}
+	name := strings.TrimSpace(r.Name)
+	if name == "" {
+		return "", calendarEvent{}, fmt.Errorf("calendar entry has no name")
 	}
 	identity := fmt.Sprintf("%s/%d/%d/%d/%d/%d", r.Kind, r.TitleID, r.ItemID, r.PartID, r.Season, r.Episode)
 	if r.TitleID == 0 && r.ItemID == 0 && r.PartID == 0 {
@@ -179,7 +182,25 @@ type calendarChange struct {
 	event       calendarEvent
 }
 
-func reconcileCalendar(desired map[string]calendarEvent, saved []savedCalendarEvent, from, through string) []calendarChange {
+func calendarSnapshot(rows []release) (map[string]calendarEvent, bool, error) {
+	desired := map[string]calendarEvent{}
+	complete := true
+	for _, row := range rows {
+		key, event, err := makeCalendarEvent(row)
+		if err == errUnknownCalendarKind {
+			fmt.Printf("Calendar sync: skipping unknown release kind %q; deferring deletions for this pass.\n", row.Kind)
+			complete = false
+			continue
+		}
+		if err != nil {
+			return nil, false, err
+		}
+		desired[key] = event
+	}
+	return desired, complete, nil
+}
+
+func reconcileCalendar(desired map[string]calendarEvent, saved []savedCalendarEvent, from, through string, allowDeletes bool) []calendarChange {
 	var changes []calendarChange
 	matched := map[string]bool{}
 	for _, old := range saved {
@@ -197,7 +218,7 @@ func reconcileCalendar(desired map[string]calendarEvent, saved []savedCalendarEv
 				start != event.Start || old.End.normalized() != event.End {
 				changes = append(changes, calendarChange{"update", old.UID, event})
 			}
-		} else if day := start[:10]; day >= from && day <= through {
+		} else if day := start[:10]; allowDeletes && day >= from && day <= through {
 			changes = append(changes, calendarChange{"delete", old.UID, calendarEvent{}})
 		}
 	}
@@ -222,13 +243,9 @@ func syncCalendar(ctx context.Context, local, ha *http.Client, target, token, ha
 	if library.Dates == nil {
 		return fmt.Errorf("HolyArrs did not return a calendar dates array")
 	}
-	desired := map[string]calendarEvent{}
-	for _, row := range *library.Dates {
-		key, event, err := makeCalendarEvent(row)
-		if err != nil {
-			return err
-		}
-		desired[key] = event
+	desired, complete, err := calendarSnapshot(*library.Dates)
+	if err != nil {
+		return err
 	}
 	window := url.Values{
 		"start": {now.AddDate(0, 0, -2).Format(time.RFC3339)},
@@ -247,8 +264,11 @@ func syncCalendar(ctx context.Context, local, ha *http.Client, target, token, ha
 			return fmt.Errorf("Home Assistant omitted the ID or dates for a managed calendar event")
 		}
 	}
-	changes := reconcileCalendar(desired, saved, from, through)
+	changes := reconcileCalendar(desired, saved, from, through, complete)
 	if len(changes) == 0 {
+		if !complete {
+			return nil
+		}
 		fmt.Printf("Home Assistant calendar is current (%d HolyArrs entries).\n", len(desired))
 		return nil
 	}

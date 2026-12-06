@@ -22,7 +22,7 @@ HolyArrs treats `ha-sync` as a new plugin. Stop the old `ha-event-relay` plugin 
 
 In version 0.2.0, reload the plugin and approve the additional HolyArrs read permissions. Turn on **Publish sensor snapshots** in the plugin settings. The first snapshot runs when the plugin starts, then waits for the configured sensor interval before polling again. In **Home Assistant → Developer Tools → States**, filter for `sensor.holyarrs_push_`.
 
-The plugin publishes 12 counts covering library totals, movies, shows, recent and active downloads, health issues, decisions, on-disk items, missing items, items on the way, missing movies, and missing TV episodes. If a source endpoint fails, the sensors for that group report unavailable. The prefix allows the push sensors to run alongside the existing Monitor add-on during comparison. Download counts cover downloads managed by HolyArrs. The Monitor add-on can also include outside torrents visible to its account.
+The plugin publishes 14 counts covering library totals, movies, shows, albums, recent and active downloads, health issues, decisions, on-disk items, missing items, items on the way, missing movies, missing TV episodes, and missing albums. Albums counts all included albums for artists currently in the library. Missing Albums counts the subset with at least one missing track. Both exclude singles and report unavailable if any artist’s album list cannot be read. If a source endpoint fails, the sensors for that group report unavailable. The prefix allows the push sensors to run alongside the existing Monitor add-on during comparison. Download counts cover downloads managed by HolyArrs. The Monitor add-on can also include outside torrents visible to its account.
 
 ## Sync upcoming releases to a Local Calendar
 
