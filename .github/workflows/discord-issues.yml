@@ -1,17 +1,18 @@
-name: Notify Discord of new issues
+name: Notify Discord of issue activity
 
 on:
   issues:
-    types: [opened]
+  issue_comment:
 
 permissions: {}
 
 jobs:
   notify:
+    if: github.event.issue.pull_request == null
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Post issue to Discord
+      - name: Post issue activity to Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
@@ -20,13 +21,26 @@ jobs:
             exit 1
           fi
 
-          jq '{
+          jq '
+          (if .comment then "Comment " + .action + " on issue"
+           elif .action == "opened" then "New issue"
+           else "Issue " + (.action | gsub("_"; " "))
+           end) as $event |
+          {
             allowed_mentions: {parse: []},
             embeds: [{
-              title: ("New issue #\(.issue.number) — \(.issue.title)" | .[0:256]),
-              url: .issue.html_url,
-              footer: {text: "\(.repository.full_name) • opened by \(.issue.user.login)"}
-            }]
+              title: ("\($event) #\(.issue.number) — \(.issue.title)" | .[0:256]),
+              url: (if .action == "deleted" then .issue.html_url
+                    else .comment.html_url // .issue.html_url end),
+              description: (if .comment and .action != "deleted" then
+                              (.comment.body // "" | if length > 500 then .[0:499] + "…" else . end)
+                            elif .label then "Label: " + .label.name
+                            elif .assignee then "Assignee: " + .assignee.login
+                            elif .milestone then "Milestone: " + .milestone.title
+                            elif .action == "closed" then .issue.state_reason
+                            else null end),
+              footer: {text: "\(.repository.full_name) • by \(.sender.login)"}
+            } | with_entries(select(.value != null and .value != ""))]
           }' "$GITHUB_EVENT_PATH" > payload.json
 
           curl --fail --silent --show-error --max-time 30 \
