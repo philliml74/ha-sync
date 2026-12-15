@@ -1,0 +1,34 @@
+name: Notify Discord of new issues
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post issue to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "::error::Set DISCORD_WEBHOOK_URL in the repository Actions secrets."
+            exit 1
+          fi
+
+          jq '{
+            allowed_mentions: {parse: []},
+            embeds: [{
+              title: ("New issue #\(.issue.number) — \(.issue.title)" | .[0:256]),
+              url: .issue.html_url,
+              footer: {text: "\(.repository.full_name) • opened by \(.issue.user.login)"}
+            }]
+          }' "$GITHUB_EVENT_PATH" > payload.json
+
+          curl --fail --silent --show-error --max-time 30 \
+            --header 'Content-Type: application/json' \
+            --data-binary @payload.json "$DISCORD_WEBHOOK_URL"
