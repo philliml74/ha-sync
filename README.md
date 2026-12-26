@@ -1,16 +1,25 @@
 # Home Assistant Sync
 
-A HolyArrs developer plugin that sends library imports, download failures, and health changes to the Home Assistant event bus as `holyarrs_event`. Home Assistant Sync requires HolyArrs 1.3.27 or newer for owner-configured destinations.
+A HolyArrs plugin that sends library imports, download failures, and health changes to the Home Assistant event bus as `holyarrs_event`. It can also publish sensor snapshots and sync upcoming releases to a Home Assistant Local Calendar. Home Assistant Sync requires HolyArrs 1.3.27 or newer.
 
-1. Extract the archive for your Linux architecture into HolyArrs' `/config/plugins/_dev/`. The extracted folder must be named `ha-sync`.
-2. Open **Plugins** in HolyArrs, install **Home Assistant Sync** from the developer folder, and approve the requested event access.
-3. In the plugin’s **Your choices** section, add your Home Assistant hostname to the owner-host field and save. Enter the hostname, such as `ha.example.com`, or include a non-default port, such as `ha.lan:8123`.
-4. In plugin settings, enter the full HTTP or HTTPS base URL and your Home Assistant access token in the secret field. Keep **Forward live events** off for the first test.
-5. In Home Assistant, open **Developer Tools → Events**. Enter `holyarrs_event` under **Listen to events** and start listening.
-6. In HolyArrs, click **Send a test event**. Verify Home Assistant shows event data with `event: library.import` and `test: true`. HolyArrs logs show whether Home Assistant accepted the request.
-7. Enable **Forward live events** when ready. In automations, filter for the event type you want and use `test: false` to exclude test deliveries.
+## Install from the HolyArrs catalog (recommended)
+
+1. In HolyArrs, open **Plugins → Home Assistant Sync → Install**. Review and approve the requested access.
+2. In the plugin’s **Your choices → Also allow your own server**, approve your Home Assistant hostname. Include the port if it isn’t the default, for example `ha.lan:8123`.
+3. In the plugin settings, enter the full **Home Assistant base URL** and save your **Home Assistant access token** in the secret field.
+4. Enable **Publish sensor snapshots** for a dashboard, **Forward live events** for event-based automations, or both.
+
+**Catalog installs don’t show a Send a test event button.** If your sensors appear under `sensor.holyarrs_push_` in Home Assistant, no test event is needed for a sensor-only dashboard. To verify live forwarding, review any automations that listen for `holyarrs_event` before enabling **Forward live events**. Then open **Developer Tools → Events** in Home Assistant, listen for `holyarrs_event`, and wait for the next normal library import. Look for `event: library.import` and `test: false`.
 
 For a trusted LAN, a URL such as `http://ha.lan:8123` works with an approved hostname and port. HTTP sends the Home Assistant token and data without encryption. Use HTTPS for remote or untrusted networks.
+
+## Install and test a developer build
+
+1. Extract the archive for your Linux architecture into HolyArrs’ `/config/plugins/_dev/`. The extracted folder must be named `ha-sync`.
+2. Open **Plugins** in HolyArrs, install **Home Assistant Sync** from the developer folder, and approve the requested event access.
+3. Approve the destination hostname and configure the base URL and token as above. Keep **Forward live events** off for the first test.
+4. With the developer plugin running, listen for `holyarrs_event` in Home Assistant’s **Developer Tools → Events**, then click **Send a test event** in HolyArrs. Verify Home Assistant shows `event: library.import` and `test: true`. HolyArrs logs show whether Home Assistant accepted the request.
+5. Enable **Forward live events** when ready. In automations, filter for the event type you want and use `test: false` to exclude test deliveries.
 
 The relay sends the event type, event ID, delivery ID, timestamp, test flag, and a limited payload containing the moment, event kind, and subject. Delivery is best effort. Failed posts are logged and skipped. No Home Assistant add-on is required.
 
