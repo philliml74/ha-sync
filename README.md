@@ -4,7 +4,7 @@ A HolyArrs plugin that sends library imports, download failures, and health chan
 
 ## Install from the HolyArrs catalog (recommended)
 
-1. In HolyArrs, open **Plugins → Home Assistant Sync → Install**. Review and approve the requested access.
+1. In HolyArrs, open **Add-ons → Plugins → Home Assistant Sync → Install**. On older versions that show **Plugins** directly, start there. Review and approve the requested access.
 2. In the plugin’s **Your choices → Also allow your own server**, approve your Home Assistant hostname. Include the port if it isn’t the default, for example `ha.lan:8123`.
 3. In the plugin settings, enter the full **Home Assistant base URL** and save your **Home Assistant access token** in the secret field.
 4. Enable **Publish sensor snapshots** for a dashboard, **Forward live events** for event-based automations, or both.
@@ -16,7 +16,7 @@ For a trusted LAN, a URL such as `http://ha.lan:8123` works with an approved hos
 ## Install and test a developer build
 
 1. Extract the archive for your Linux architecture into HolyArrs’ `/config/plugins/_dev/`. The extracted folder must be named `ha-sync`.
-2. Open **Plugins** in HolyArrs, install **Home Assistant Sync** from the developer folder, and approve the requested event access.
+2. In HolyArrs, open **Add-ons → Plugins** (or **Plugins** directly on older HolyArrs versions). Choose **Add (+) → Build with code** to enable developer mode, then install **Home Assistant Sync** from the developer folder and approve the requested event access.
 3. Approve the destination hostname and configure the base URL and token as above. Keep **Forward live events** off for the first test.
 4. With the developer plugin running, listen for `holyarrs_event` in Home Assistant’s **Developer Tools → Events**, then click **Send a test event** in HolyArrs. Verify Home Assistant shows `event: library.import` and `test: true`. HolyArrs logs show whether Home Assistant accepted the request.
 5. Enable **Forward live events** when ready. In automations, filter for the event type you want and use `test: false` to exclude test deliveries.

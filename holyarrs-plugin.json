@@ -1,7 +1,7 @@
 {
   "id": "ha-sync",
   "name": "Home Assistant Sync",
-  "version": "0.4.7",
+  "version": "0.4.9",
   "author": "philliml74",
   "description": "Sends HolyArrs events, sensor counts, and upcoming releases to Home Assistant.",
   "min_app_version": "1.3.27",
@@ -39,7 +39,7 @@
       "label": "Forward live events",
       "type": "toggle",
       "default": false,
-      "help": "Turn on after verifying a test event in Home Assistant."
+      "help": "Forward normal HolyArrs events to Home Assistant. To verify delivery, listen for holyarrs_event during the next normal library import."
     },
     {
       "key": "sensor_snapshots",
@@ -77,8 +77,9 @@
   "long_description": "Pushes HolyArrs library and download counts, selected live events, and the next 30 days of releases into Home Assistant. The plugin uses the local HolyArrs API and sends data only to the Home Assistant destination you configure and approve.",
   "how_it_works": [
     "Approve your Home Assistant hostname and any non-default port in the plugin’s network settings.",
-    "Enter your Home Assistant base URL and access token, then send a test event.",
-    "Enable live events and sensor snapshots. Choose a Home Assistant Local Calendar to sync releases."
+    "Enter your Home Assistant base URL and access token in the plugin settings.",
+    "Enable sensor snapshots for dashboards, live forwarding for automations, or configure a Home Assistant Local Calendar for releases.",
+    "Catalog installs do not show Send a test event. To verify live forwarding, listen for holyarrs_event in Home Assistant during the next normal library import."
   ],
-  "whats_new": "Adds Albums and Missing Albums sensors. Calendar sync skips unknown release types and continues syncing recognized entries."
+  "whats_new": "Clarifies catalog and developer installation paths and removes the developer-only test button hint from startup logs. No permission or event-delivery changes."
 }

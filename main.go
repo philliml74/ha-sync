@@ -118,7 +118,7 @@ func main() {
 	if os.Getenv("HOLYARRS_PLUGIN_SETTING_SENSOR_SNAPSHOTS") == "true" && target != "" && token != "" {
 		go snapshots(ctx, client, strings.TrimSuffix(target, "/api/events/holyarrs_event"), token, syncInterval("SENSOR_SYNC_SECONDS", 15, 60))
 	}
-	fmt.Printf("Ready. Select Send a test event. Live forwarding enabled: %t.\n", live)
+	fmt.Printf("Ready. Live forwarding enabled: %t.\n", live)
 	scanner := bufio.NewScanner(os.Stdin)
 	scanner.Buffer(make([]byte, 4096), 1<<20)
 	for scanner.Scan() {
