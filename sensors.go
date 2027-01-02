@@ -13,6 +13,8 @@ import (
 	"time"
 )
 
+const titleSnapshotPath = "titles?brief"
+
 type metric struct {
 	id, name, icon string
 }
@@ -21,7 +23,7 @@ var sensorEndpoints = []struct {
 	path    string
 	metrics []metric
 }{
-	{"titles", []metric{{"library_titles", "Library titles", "bookshelf"}, {"movies", "Movies", "movie"}, {"shows", "TV shows", "television"}, {"albums", "Albums", "album"}, {"missing_albums", "Missing albums", "album"}}},
+	{titleSnapshotPath, []metric{{"library_titles", "Library titles", "bookshelf"}, {"movies", "Movies", "movie"}, {"shows", "TV shows", "television"}, {"albums", "Albums", "album"}, {"missing_albums", "Missing albums", "album"}}},
 	{"downloads/view?limit=100", []metric{{"recent_downloads", "Recent downloads", "history"}, {"downloading", "Downloading", "download"}}},
 	{"health/checks", []metric{{"health_issues", "Health issues", "heart-pulse"}}},
 	{"needs-decision", []metric{{"needs_decision", "Needs a decision", "help-circle-outline"}}},
@@ -82,7 +84,7 @@ func countRows(data json.RawMessage, field string, matches ...string) ([]int, er
 // A negative count represents an unavailable media kind.
 func snapshotCounts(path string, body map[string]json.RawMessage) ([]int, error) {
 	switch path {
-	case "titles":
+	case titleSnapshotPath:
 		return countRows(body["titles"], "kind", "movie", "show")
 	case "downloads/view?limit=100":
 		return countRows(body["downloads"], "phase", "downloading")
@@ -147,7 +149,7 @@ func fetchSnapshot(ctx context.Context, client *http.Client, target, token, path
 		return nil, err
 	}
 	counts, err := snapshotCounts(path, body)
-	if err != nil || path != "titles" {
+	if err != nil || path != titleSnapshotPath {
 		return counts, err
 	}
 

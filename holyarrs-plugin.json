@@ -1,7 +1,7 @@
 {
   "id": "ha-sync",
   "name": "Home Assistant Sync",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "author": "philliml74",
   "description": "Sends HolyArrs events, sensor counts, and upcoming releases to Home Assistant.",
   "min_app_version": "1.3.27",
@@ -27,7 +27,7 @@
       "key": "home_assistant_url",
       "label": "Home Assistant base URL",
       "type": "text",
-      "help": "Enter an HTTP or HTTPS URL. Also approve its hostname and any non-default port under your plugin’s network choices."
+      "help": "Enter an HTTP or HTTPS URL using a hostname, not a literal IP address. Approve the hostname and any non-default port under your plugin’s network choices."
     },
     {
       "key": "home_assistant_token",
@@ -71,15 +71,15 @@
   "support_url": "https://github.com/philliml74/ha-sync/issues",
   "licence": "MIT",
   "repo": "https://github.com/philliml74/ha-sync",
-  "category": "Sync",
+  "category": "Alerts",
   "support_email": "support@otmns.net",
   "icon_file": "icon.png",
   "long_description": "Pushes HolyArrs library and download counts, selected live events, and the next 30 days of releases into Home Assistant. The plugin uses the local HolyArrs API and sends data only to the Home Assistant destination you configure and approve.",
   "how_it_works": [
-    "Approve your Home Assistant hostname and any non-default port in the plugin’s network settings.",
+    "Approve your Home Assistant hostname and any non-default port in the plugin’s network settings. Use a hostname, not a literal IP address.",
     "Enter your Home Assistant base URL and access token in the plugin settings.",
     "Enable sensor snapshots for dashboards, live forwarding for automations, or configure a Home Assistant Local Calendar for releases.",
     "Catalog installs do not show Send a test event. To verify live forwarding, listen for holyarrs_event in Home Assistant during the next normal library import."
   ],
-  "whats_new": "Clarifies catalog and developer installation paths and removes the developer-only test button hint from startup logs. No permission or event-delivery changes."
+  "whats_new": "Improves large-library sensor snapshots, warns when sensor configuration is missing or invalid, clarifies setup and developer builds, and uses the Alerts category. No permission or event-delivery changes."
 }

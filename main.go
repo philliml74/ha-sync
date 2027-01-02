@@ -115,8 +115,12 @@ func main() {
 			go calendarLoop(ctx, client, strings.TrimSuffix(target, "/api/events/holyarrs_event"), token, calendar, syncInterval("CALENDAR_SYNC_SECONDS", 60, 300))
 		}
 	}
-	if os.Getenv("HOLYARRS_PLUGIN_SETTING_SENSOR_SNAPSHOTS") == "true" && target != "" && token != "" {
-		go snapshots(ctx, client, strings.TrimSuffix(target, "/api/events/holyarrs_event"), token, syncInterval("SENSOR_SYNC_SECONDS", 15, 60))
+	if os.Getenv("HOLYARRS_PLUGIN_SETTING_SENSOR_SNAPSHOTS") == "true" {
+		if target == "" || token == "" {
+			fmt.Println("Sensor snapshots need a valid Home Assistant base URL and token.")
+		} else {
+			go snapshots(ctx, client, strings.TrimSuffix(target, "/api/events/holyarrs_event"), token, syncInterval("SENSOR_SYNC_SECONDS", 15, 60))
+		}
 	}
 	fmt.Printf("Ready. Live forwarding enabled: %t.\n", live)
 	scanner := bufio.NewScanner(os.Stdin)
